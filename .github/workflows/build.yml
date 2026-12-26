@@ -16,7 +16,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Android CLI installeren (officiele apt-bron van Google)
+      - name: Android CLI installeren
         run: |
           curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | sudo tee /etc/apt/keyrings/google.asc >/dev/null
           echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google.asc] http://dl.google.com/android/cli/latest/debian/ stable main" | sudo tee /etc/apt/sources.list.d/android-cli.list
@@ -24,15 +24,17 @@ jobs:
           sudo apt-get install -y android-cli
 
       - name: SDK ophalen met Android CLI
-        run: android --no-metrics --sdk="$ANDROID_HOME" sdk install platforms/android-37.0 build-tools/36.0.0 || echo "::warning::Gradle haalt ontbrekende SDK-onderdelen zelf op"
+        run: android --no-metrics --sdk="$ANDROID_HOME" sdk install platforms/android-37.0 build-tools/36.0.0 || echo "::warning::Gradle haalt ontbrekende onderdelen zelf op"
 
       - name: APK bouwen
         run: |
+          cd "$(dirname "$(find . -name settings.gradle.kts -print -quit)")"
+          test -f gradlew || { echo "::error::Projectbestanden niet gevonden. Upload de uitgepakte map, niet de zip."; exit 1; }
           OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           REPO=${GITHUB_REPOSITORY#*/}
           chmod +x gradlew
           ./gradlew :app:assembleRelease -PsiteUrl="https://$OWNER.github.io/$REPO/"
-          cp app/build/outputs/apk/release/app-release.apk SummerCam05.apk
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/SummerCam05.apk"
 
       - uses: actions/upload-artifact@v6
         with:
@@ -50,7 +52,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
-      - run: mkdir site && cp app/src/main/assets/index.html site/
+      - run: mkdir site && cp "$(find . -path '*app/src/main/assets/index.html' -print -quit)" site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
