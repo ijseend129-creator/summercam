@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.SummerCam" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sun</item>
+    </style>
+    <color name="sun">#FF8A1F</color>
+</resources>
